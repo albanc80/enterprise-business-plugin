@@ -118,6 +118,16 @@ threads and two concurrent processes: 24 entries, chain intact, every append lan
 If a writer cannot get the lock it returns `audit_locked` and writes nothing, rather than appending
 outside the chain.
 
+### 0.1.9 — the resolver describes the level it grants, and an approval's age counts
+
+| Severity | Finding | Fix |
+|---|---|---|
+| P3 | `route_autonomy` returned the contract's declared side effects beside a lower effective mode, so 20 skills held at A1 advertised a write. The 0.1.2 fix covered `get_contract` only. | `side_effects` now describes the effective mode in both tools; the contract's text moves to `declared_side_effects`. |
+| P3 | A negative `approval_age_minutes` passed the expiry check. | The age must lie in 0..window. |
+| P3 | A token's window restarted at issuance, so an approval 50 minutes old authorised another 60. | The window runs from the approval. |
+
+The last two were unreachable at the shipped A1 ceiling, where no token is issued.
+
 ## Accepted limitations
 
 Six limits are accepted by design rather than fixed: the in-process token ledger, the

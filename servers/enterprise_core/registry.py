@@ -308,7 +308,10 @@ def resolve_autonomy(
         "downgrades": downgrades,
         "downgrade_applied": bool(downgrades),
         "excluded_final_decisions": autonomy_config().get("excluded_final_decisions", []),
-        "side_effects": contract["side_effects"],
+        # The declared text describes the level the contract *requests*. Quoting it beside a
+        # lower effective mode advertises a write this package has removed.
+        "side_effects": _SIDE_EFFECTS_BY_MODE[mode],
+        "declared_side_effects": contract["side_effects"],
         "minimum_controls": risk["minimum_controls"],
         "next_action": next_action,
     }

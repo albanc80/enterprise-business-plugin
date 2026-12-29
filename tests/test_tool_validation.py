@@ -10,6 +10,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "servers"))
 
@@ -132,3 +134,21 @@ def test_probe_does_not_hardcode_an_obsolete_protocol():
     source = (ROOT / "tools" / "probe_mcp.py").read_text(encoding="utf-8")
     assert "2024-11-05" not in source
     assert "LATEST_PROTOCOL_VERSION" in source
+
+
+@pytest.mark.parametrize("skill_id", sorted(registry.skills()))
+def test_route_autonomy_never_quotes_a_side_effect_above_the_effective_level(skill_id):
+    """route_autonomy and get_contract must describe the same, effective, side effects."""
+    routed = main.route_autonomy(skill_id)
+    contract = main.get_contract(skill_id)
+    assert routed["side_effects"] == contract["side_effects"]["effective"]
+    assert routed["declared_side_effects"] == contract["side_effects"]["declared"]
+    assert contract["autonomy_resolution"]["side_effects"] == contract["side_effects"]["effective"]
+
+
+def test_route_autonomy_side_effects_follow_a_requested_downgrade():
+    """FND-06 asked for A3 resolves to a draft, so no write may be described."""
+    routed = main.route_autonomy("FND-06", "A3")
+    assert routed["mode"] == "draft_only"
+    assert "No system write is performed" in routed["side_effects"]
+    assert routed["declared_side_effects"] == "Explicitly approved, scoped system write"

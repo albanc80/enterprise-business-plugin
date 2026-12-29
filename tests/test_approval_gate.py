@@ -512,3 +512,32 @@ def test_issued_token_records_how_authority_was_established(a2_ceiling):
     )
     assert granted["allowed"] is True
     assert ledger[granted["approval_id"]]["approver_authority"] == "contract owner"
+
+
+# ------------------------------------------------------------ 0.1.9: approval age
+@pytest.mark.parametrize("age", [-5, -0.001, float("-inf"), float("nan"), float("inf"), 60.001])
+def test_an_age_outside_the_window_never_issues_a_token(a2_deployment, age):
+    ledger: dict = {}
+    result = issue("FIN-02", ledger, approval_age_minutes=age)
+    assert result["allowed"] is False
+    assert "expiry" in result["failed_rules"]
+    assert ledger == {}
+
+
+def test_a_token_lasts_only_for_the_rest_of_the_approval_window(a2_deployment):
+    """A 50-minute-old approval has 10 minutes left, not a fresh 60."""
+    ledger: dict = {}
+    result = issue("FIN-02", ledger, approval_age_minutes=50, now=1_000.0)
+    assert result["allowed"] is True
+    assert result["expires_at"] == 1_000.0 + 10 * 60
+    assert result["valid_for_minutes"] == 10
+
+    late = issue("FIN-02", ledger, approval_id=result["approval_id"], now=1_000.0 + 11 * 60)
+    assert late["allowed"] is False
+    assert late["rule"] == "expired"
+
+
+def test_a_fresh_approval_still_gets_the_whole_window(a2_deployment):
+    result = issue("FIN-02", {}, now=1_000.0)
+    assert result["allowed"] is True
+    assert result["valid_for_minutes"] == 60

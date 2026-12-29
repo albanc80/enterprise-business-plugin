@@ -324,6 +324,9 @@ def route_autonomy(
     Report `mode` and `may_not` verbatim: a downgrade that is not spoken is the
     failure this tool exists to prevent.
 
+    `side_effects` describes the effective level and is the one to quote.
+    `declared_side_effects` is the contract's own text, written for its requested level.
+
     `approval_present` does not validate an approval. It only tells the resolver
     that one exists; approval_gate is what validates it.
     """
