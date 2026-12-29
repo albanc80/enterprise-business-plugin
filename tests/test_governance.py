@@ -263,6 +263,8 @@ def test_valid_waiver_is_reported_as_waiver_not_pass():
 def test_audit_trail_is_hash_chained(tmp_path, monkeypatch):
     """Skips only if mcp is not installed; the chain logic lives in the server."""
     pytest.importorskip("mcp")
+    # ENTERPRISE_DATA_DIR wins over PLUGIN_DATA, so one set by the caller would leak in here.
+    monkeypatch.delenv("ENTERPRISE_DATA_DIR", raising=False)
     monkeypatch.setenv("PLUGIN_DATA", str(tmp_path))
 
     from enterprise_core import main as server  # noqa: PLC0415

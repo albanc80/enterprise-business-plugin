@@ -228,7 +228,9 @@ def evaluate_approval(
     )
     check(
         "expiry",
-        approval_age_minutes <= window,
+        # Written as a range so a negative age and NaN both fail: an approval granted in the
+        # future is malformed input, and malformed input denies.
+        0 <= approval_age_minutes <= window,
         f"window is {int(window)} minutes, presented age {approval_age_minutes}",
     )
     check(
@@ -307,7 +309,10 @@ def evaluate_approval(
             "evidence": evidence,
         }
     )
-    expires_at = clock + window * 60
+    # The window runs from the approval, not from issuance: an approval that is already 50
+    # minutes old has 10 minutes left, not another 60.
+    remaining = window - approval_age_minutes
+    expires_at = clock + remaining * 60
     ledger[new_id] = {
         "skill_id": skill_id,
         "operation": requested_op,
@@ -334,7 +339,7 @@ def evaluate_approval(
         "action_digest": action_digest,
         "issued_at": clock,
         "expires_at": expires_at,
-        "valid_for_minutes": int(window),
+        "valid_for_minutes": int(remaining),
         "next_action": (
             "Execute exactly this action once, then audit_append the receipt with the "
             "approval id. Any change to the action voids this token."
